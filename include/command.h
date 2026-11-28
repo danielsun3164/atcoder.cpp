@@ -60,7 +60,6 @@ class Command {
 		// 出力が多いとフリーズしてしまう問題対応
 		// 事前に sysctl fs.pipe-max-size=8388608 を設定する必要があり
 		fcntl(outfd[WRITE_END], F_SETPIPE_SZ, PIPE_SIZE);
-
 		rc = pipe(errfd);
 		if (rc < 0) {
 			close(infd[READ_END]);
@@ -202,10 +201,15 @@ void check_from_file(string input, string expected) {
 		check_about(input, expected_value);
 	} else {
 		Command cmd = execute(input);
-		string::size_type pos = -1;
-		while (string::npos != (pos = expected.find("\r\n"))) {
-			expected.replace(pos, 2, "\n");
+		// Windows形式の改行コード CRLF を Linux形式の LF に変換
+		size_t dst = 0;
+		for (size_t src = 0; src < expected.size(); src++) {
+			if (expected[src] == '\r' && src + 1 < expected.size() && expected[src + 1] == '\n') {
+				continue;
+			}
+			expected[dst++] = expected[src];
 		}
+		expected.resize(dst);
 		EXPECT_EQ(expected, cmd.StdOut);
 	}
 }
