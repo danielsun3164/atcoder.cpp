@@ -11,13 +11,13 @@ static_block {
 }
 
 TEST(abc193_problemA, case1) {
-	check_about(string("") + "100 80", 20.0);
+	check(string("") + "100 80", 20.0);
 }
 
 TEST(abc193_problemA, case2) {
-	check_about(string("") + "7 6", 14.285714285714285714);
+	check(string("") + "7 6", 14.285714285714285714);
 }
 
 TEST(abc193_problemA, case3) {
-	check_about(string("") + "99999 99998", 0.00100001000010000100);
+	check(string("") + "99999 99998", 0.00100001000010000100);
 }

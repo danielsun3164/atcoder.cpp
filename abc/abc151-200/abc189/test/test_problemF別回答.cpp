@@ -11,11 +11,11 @@ static_block {
 }
 
 TEST(abc189_problemF別回答, case1) {
-	check_about(string("") + "2 2 0\n" + "", 1.5);
+	check(string("") + "2 2 0\n" + "", 1.5);
 }
 
 TEST(abc189_problemF別回答, case2) {
-	check_about(string("") + "2 2 1\n" + "1", 2.0);
+	check(string("") + "2 2 1\n" + "1", 2.0);
 }
 
 TEST(abc189_problemF別回答, case3) {
@@ -23,5 +23,5 @@ TEST(abc189_problemF別回答, case3) {
 }
 
 TEST(abc189_problemF別回答, case4) {
-	check_about(string("") + "100000 2 2\n" + "2997 92458", 201932.2222);
+	check(string("") + "100000 2 2\n" + "2997 92458", 201932.2222);
 }

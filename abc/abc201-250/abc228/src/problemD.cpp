@@ -22,10 +22,11 @@ int main(void) {
 				i = 0;
 				iter = interval.begin();
 			}
+			int l1 = iter->second, r2 = iter->first;
 			interval.erase(iter);
-			if (iter->second < i) {
+			if (l1 < i) {
 				a[i] = x;
-				int l1 = iter->second, r1 = i, l2 = i + 1, r2 = iter->first;
+				int r1 = i, l2 = i + 1;
 				if (l1 != r1) {
 					interval[r1] = l1;
 				}
@@ -33,8 +34,8 @@ int main(void) {
 					interval[r2] = l2;
 				}
 			} else {
-				a[iter->second] = x;
-				int l = iter->second + 1, r = iter->first;
+				a[l1] = x;
+				int l = l1 + 1, r = r2;
 				if (l != r) {
 					interval[r] = l;
 				}

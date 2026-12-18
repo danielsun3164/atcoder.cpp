@@ -10,13 +10,13 @@ static_block {
 }
 
 TEST(abc242_problemA, case1) {
-	check_about(string("") + "30 500 20 103", 0.042553191489);
+	check(string("") + "30 500 20 103", 0.042553191489);
 }
 
 TEST(abc242_problemA, case2) {
-	check_about(string("") + "50 500 100 1", 1.0);
+	check(string("") + "50 500 100 1", 1.0);
 }
 
 TEST(abc242_problemA, case3) {
-	check_about(string("") + "1 2 1 1000", 0.0);
+	check(string("") + "1 2 1 1000", 0.0);
 }

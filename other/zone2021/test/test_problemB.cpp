@@ -11,15 +11,15 @@ static_block {
 }
 
 TEST(zone2021_problemB, case1) {
-	check_about(string("") + "1 10 10\n" + "3 5", 2.857142857142857);
+	check(string("") + "1 10 10\n" + "3 5", 2.857142857142857);
 }
 
 TEST(zone2021_problemB, case2) {
-	check_about(string("") + "1 10 10\n" + "3 2", 0.0);
+	check(string("") + "1 10 10\n" + "3 2", 0.0);
 }
 
 TEST(zone2021_problemB, case3) {
-	check_about(
+	check(
 		string("") + "5 896 483\n" + "228 59\n" + "529 310\n" + "339 60\n" + "78 266\n" + "659 391",
 		245.3080684596577);
 }

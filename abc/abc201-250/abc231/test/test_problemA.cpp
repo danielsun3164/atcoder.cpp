@@ -10,13 +10,13 @@ static_block {
 }
 
 TEST(abc231_problemA, case1) {
-	check_about(string("") + "1000", 10.0);
+	check(string("") + "1000", 10.0);
 }
 
 TEST(abc231_problemA, case2) {
-	check_about(string("") + "50", 0.5);
+	check(string("") + "50", 0.5);
 }
 
 TEST(abc231_problemA, case3) {
-	check_about(string("") + "3141", 31.41);
+	check(string("") + "3141", 31.41);
 }

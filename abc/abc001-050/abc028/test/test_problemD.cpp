@@ -10,13 +10,13 @@ static_block {
 }
 
 TEST(abc028_problemD, case1) {
-	check_about(string("") + "3 2", 0.48148148148148148148);
+	check(string("") + "3 2", 0.48148148148148148148);
 }
 
 TEST(abc028_problemD, case2) {
-	check_about(string("") + "3 1", 0.25925925925925925926);
+	check(string("") + "3 1", 0.25925925925925925926);
 }
 
 TEST(abc028_problemD, case3) {
-	check_about(string("") + "765 573", 0.00147697396984624371);
+	check(string("") + "765 573", 0.00147697396984624371);
 }

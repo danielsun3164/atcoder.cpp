@@ -3,6 +3,8 @@
 
 #include <bits/stdc++.h>
 #include <fcntl.h>
+#include <poll.h>
+#include <pthread.h>
 #include <gtest/gtest.h>
 #include <zipper/unzipper.h>
 #include <boost/algorithm/string/predicate.hpp>
@@ -28,98 +30,234 @@ class Command {
 	string StdErr;
 
 	void execute() {
-		const int READ_END = 0;
-		const int WRITE_END = 1;
+		constexpr int READ_END = 0;
+		constexpr int WRITE_END = 1;
 
-		int infd[2] = {0, 0};
-		int outfd[2] = {0, 0};
-		int errfd[2] = {0, 0};
+		int infd[2] = {-1, -1};
+		int outfd[2] = {-1, -1};
+		int errfd[2] = {-1, -1};
+		pid_t pid = -1;
 
-		auto cleanup = [&]() {
-			close(infd[READ_END]);
-			close(infd[WRITE_END]);
-
-			close(outfd[READ_END]);
-			close(outfd[WRITE_END]);
-
-			close(errfd[READ_END]);
-			close(errfd[WRITE_END]);
+		auto close_fd = [](int &fd) {
+			if (fd >= 0) {
+				close(fd);
+				fd = -1;
+			}
 		};
-
-		auto rc = pipe(infd);
-		if (rc < 0) {
-			throw runtime_error(strerror(errno));
-		}
-
-		rc = pipe(outfd);
-		if (rc < 0) {
-			close(infd[READ_END]);
-			close(infd[WRITE_END]);
-			throw runtime_error(strerror(errno));
-		}
-		// 出力が多いとフリーズしてしまう問題対応
-		// 事前に sysctl fs.pipe-max-size=8388608 を設定する必要があり
-		fcntl(outfd[WRITE_END], F_SETPIPE_SZ, PIPE_SIZE);
-		rc = pipe(errfd);
-		if (rc < 0) {
-			close(infd[READ_END]);
-			close(infd[WRITE_END]);
-
-			close(outfd[READ_END]);
-			close(outfd[WRITE_END]);
-			throw runtime_error(strerror(errno));
-		}
-
-		auto pid = fork();
-		if (pid > 0) {				  // PARENT
-			close(infd[READ_END]);	  // Parent does not read from stdin
-			close(outfd[WRITE_END]);  // Parent does not write to stdout
-			close(errfd[WRITE_END]);  // Parent does not write to stderr
-
-			if (write(infd[WRITE_END], StdIn.data(), StdIn.size()) < 0) {
+		auto cleanup = [&]() {
+			close_fd(infd[READ_END]);
+			close_fd(infd[WRITE_END]);
+			close_fd(outfd[READ_END]);
+			close_fd(outfd[WRITE_END]);
+			close_fd(errfd[READ_END]);
+			close_fd(errfd[WRITE_END]);
+		};
+		auto set_nonblocking = [](int fd) {
+			int flags = fcntl(fd, F_GETFL, 0);
+			if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0) {
 				throw runtime_error(strerror(errno));
 			}
-			close(infd[WRITE_END]);	 // Done writing
-		} else if (pid == 0) {		 // CHILD
-			close(infd[WRITE_END]);	 // Child does not write to stdin
-			close(outfd[READ_END]);	 // Child does not read from stdout
-			close(errfd[READ_END]);	 // Child does not read from stderr
+		};
 
-			dup2(infd[READ_END], STDIN_FILENO);
-			dup2(outfd[WRITE_END], STDOUT_FILENO);
-			dup2(errfd[WRITE_END], STDERR_FILENO);
-
-			execl("/bin/bash", "bash", "-c", Command.c_str(), nullptr);
-			close(infd[READ_END]);
-			close(outfd[WRITE_END]);
-			close(errfd[WRITE_END]);
-			exit(EXIT_SUCCESS);
+		// SIGPIPEをこのスレッドだけブロックし、write()はEPIPEで処理する。
+		// プロセス全体のSIGPIPEハンドラは変更しない。
+		sigset_t sigpipe_set, old_sigmask, pending_before;
+		sigemptyset(&sigpipe_set);
+		sigaddset(&sigpipe_set, SIGPIPE);
+		int mask_rc = pthread_sigmask(SIG_BLOCK, &sigpipe_set, &old_sigmask);
+		if (mask_rc != 0) {
+			throw runtime_error(strerror(mask_rc));
 		}
+		bool sigmask_active = true;
+		sigpending(&pending_before);
+		auto restore_sigpipe = [&]() {
+			if (!sigmask_active) return;
+			sigset_t pending_after;
+			if (sigpending(&pending_after) == 0 &&
+				!sigismember(&pending_before, SIGPIPE) &&
+				sigismember(&pending_after, SIGPIPE)) {
+				timespec timeout{0, 0};
+				while (sigtimedwait(&sigpipe_set, nullptr, &timeout) < 0 && errno == EINTR) {}
+			}
+			pthread_sigmask(SIG_SETMASK, &old_sigmask, nullptr);
+			sigmask_active = false;
+		};
 
-		// PARENT
-		if (pid < 0) {
+		try {
+			if (pipe2(infd, O_CLOEXEC) < 0) throw runtime_error(strerror(errno));
+			if (pipe2(outfd, O_CLOEXEC) < 0) throw runtime_error(strerror(errno));
+			if (pipe2(errfd, O_CLOEXEC) < 0) throw runtime_error(strerror(errno));
+
+			// stdoutのパイプ容量は性能上の補助として設定する。
+			// 正しさはパイプ容量に依存せず、poll()で同時に読み取る。
+			(void)fcntl(outfd[WRITE_END], F_SETPIPE_SZ, PIPE_SIZE);
+
+			// 親プロセスが使用する端点をノンブロッキングにする。
+			set_nonblocking(infd[WRITE_END]);
+			set_nonblocking(outfd[READ_END]);
+			set_nonblocking(errfd[READ_END]);
+
+			pid = fork();
+			if (pid < 0) throw runtime_error(strerror(errno));
+
+			if (pid == 0) {  // CHILD
+				close(infd[WRITE_END]);
+				close(outfd[READ_END]);
+				close(errfd[READ_END]);
+
+				if (dup2(infd[READ_END], STDIN_FILENO) < 0 ||
+					dup2(outfd[WRITE_END], STDOUT_FILENO) < 0 ||
+					dup2(errfd[WRITE_END], STDERR_FILENO) < 0) {
+					_exit(126);
+				}
+
+				close(infd[READ_END]);
+				close(outfd[WRITE_END]);
+				close(errfd[WRITE_END]);
+				// fork前に親スレッドでブロックしたSIGPIPEを子では元に戻す。
+				sigprocmask(SIG_SETMASK, &old_sigmask, nullptr);
+
+				execl("/bin/bash", "bash", "-c", Command.c_str(), (char *)nullptr);
+				_exit(127);  // exec失敗
+			}
+
+			// PARENT: 子プロセス側の端点を閉じる。
+			close_fd(infd[READ_END]);
+			close_fd(outfd[WRITE_END]);
+			close_fd(errfd[WRITE_END]);
+
+			StdOut.clear();
+			StdErr.clear();
+			size_t input_pos = 0;
+			bool input_open = true;
+			bool stdout_open = true;
+			bool stderr_open = true;
+			if (StdIn.empty()) {
+				close_fd(infd[WRITE_END]);
+				input_open = false;
+			}
+
+			array<char, 64 * 1024> buffer;
+			while (input_open || stdout_open || stderr_open) {
+				pollfd fds[3];
+				int input_index = -1, stdout_index = -1, stderr_index = -1;
+				nfds_t nfds = 0;
+
+				if (input_open) {
+					input_index = (int)nfds;
+					fds[nfds++] = {infd[WRITE_END], (short)(POLLOUT | POLLERR | POLLHUP), 0};
+				}
+				if (stdout_open) {
+					stdout_index = (int)nfds;
+					fds[nfds++] = {outfd[READ_END], (short)(POLLIN | POLLERR | POLLHUP), 0};
+				}
+				if (stderr_open) {
+					stderr_index = (int)nfds;
+					fds[nfds++] = {errfd[READ_END], (short)(POLLIN | POLLERR | POLLHUP), 0};
+				}
+
+				int poll_rc;
+				do {
+					poll_rc = poll(fds, nfds, -1);
+				} while (poll_rc < 0 && errno == EINTR);
+				if (poll_rc < 0) throw runtime_error(strerror(errno));
+
+				// 子プロセスへのstdin書き込み
+				if (input_index >= 0 && fds[input_index].revents) {
+					short events = fds[input_index].revents;
+					if (events & (POLLERR | POLLHUP | POLLNVAL)) {
+						close_fd(infd[WRITE_END]);
+						input_open = false;
+					} else if (events & POLLOUT) {
+						while (input_pos < StdIn.size()) {
+							ssize_t n = write(infd[WRITE_END], StdIn.data() + input_pos,
+								StdIn.size() - input_pos);
+							if (n > 0) {
+								input_pos += (size_t)n;
+								continue;
+							}
+							if (n < 0 && errno == EINTR) continue;
+							if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
+							if (n < 0 && errno == EPIPE) {
+								input_pos = StdIn.size();
+								break;
+							}
+							throw runtime_error(n == 0 ? "write returned 0" : strerror(errno));
+						}
+						if (input_pos == StdIn.size()) {
+							close_fd(infd[WRITE_END]);
+							input_open = false;
+						}
+					}
+				}
+
+				// 子プロセスのstdoutを読み取る
+				if (stdout_index >= 0 && fds[stdout_index].revents) {
+					while (true) {
+						ssize_t n = read(outfd[READ_END], buffer.data(), buffer.size());
+						if (n > 0) {
+							StdOut.append(buffer.data(), (size_t)n);
+							continue;
+						}
+						if (n == 0) {
+							close_fd(outfd[READ_END]);
+							stdout_open = false;
+							break;
+						}
+						if (errno == EINTR) continue;
+						if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+						throw runtime_error(strerror(errno));
+					}
+				}
+
+				// 子プロセスのstderrを読み取る
+				if (stderr_index >= 0 && fds[stderr_index].revents) {
+					while (true) {
+						ssize_t n = read(errfd[READ_END], buffer.data(), buffer.size());
+						if (n > 0) {
+							StdErr.append(buffer.data(), (size_t)n);
+							continue;
+						}
+						if (n == 0) {
+							close_fd(errfd[READ_END]);
+							stderr_open = false;
+							break;
+						}
+						if (errno == EINTR) continue;
+						if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+						throw runtime_error(strerror(errno));
+					}
+				}
+			}
+
+			// パイプをすべて読み終えてから、子プロセスの終了を待つ。
+			int status = 0;
+			pid_t wait_rc;
+			do {
+				wait_rc = waitpid(pid, &status, 0);
+			} while (wait_rc < 0 && errno == EINTR);
+			if (wait_rc < 0) throw runtime_error(strerror(errno));
+			pid = -1;
+
+			if (WIFEXITED(status)) {
+				ExitStatus = WEXITSTATUS(status);
+			} else if (WIFSIGNALED(status)) {
+				ExitStatus = 128 + WTERMSIG(status);
+			} else {
+				ExitStatus = -1;
+			}
+
 			cleanup();
-			throw runtime_error("Failed to fork");
+			restore_sigpipe();
+		} catch (...) {
+			cleanup();
+			if (pid > 0) {
+				kill(pid, SIGKILL);
+				while (waitpid(pid, nullptr, 0) < 0 && errno == EINTR) {}
+			}
+			restore_sigpipe();
+			throw;
 		}
-
-		int status = 0;
-		waitpid(pid, &status, WNOHANG);
-
-		array<char, 256> buffer;
-		ssize_t bytes = 0;
-		while ((bytes = read(outfd[READ_END], buffer.data(), buffer.size())) > 0) {
-			StdOut.append(buffer.data(), bytes);
-		}
-
-		while ((bytes = read(errfd[READ_END], buffer.data(), buffer.size())) > 0) {
-			StdErr.append(buffer.data(), bytes);
-		}
-
-		if (WIFEXITED(status)) {
-			ExitStatus = WEXITSTATUS(status);
-		}
-
-		cleanup();
 	}
 };
 
@@ -179,7 +317,7 @@ void check_output_about(string output_string, double expected) {
 	}
 }
 
-void check_about(string input, double expected) {
+void check(string input, double expected) {
 	Command cmd = execute(input);
 	check_output_about(cmd.StdOut, expected);
 }
@@ -198,7 +336,7 @@ void check_from_file(string input, string expected) {
 		istringstream expected_ss(expected);
 		double expected_value;
 		expected_ss >> expected_value;
-		check_about(input, expected_value);
+		check(input, expected_value);
 	} else {
 		Command cmd = execute(input);
 		// Windows形式の改行コード CRLF を Linux形式の LF に変換

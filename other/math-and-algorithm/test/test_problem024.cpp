@@ -10,5 +10,5 @@ static_block {
 }
 
 TEST(math_and_algorithm_problem024, case1) {
-	check_about(string("") + "2\n" + "2 50\n" + "4 100", 50.0);
+	check(string("") + "2\n" + "2 50\n" + "4 100", 50.0);
 }

@@ -11,9 +11,9 @@ static_block {
 }
 
 TEST(abc159_problemC, case1) {
-	check_about(string("") + "3", 1.0);
+	check(string("") + "3", 1.0);
 }
 
 TEST(abc159_problemC, case2) {
-	check_about(string("") + "999", 36926037.0);
+	check(string("") + "999", 36926037.0);
 }

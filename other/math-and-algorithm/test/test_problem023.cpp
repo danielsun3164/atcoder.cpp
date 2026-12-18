@@ -10,5 +10,5 @@ static_block {
 }
 
 TEST(math_and_algorithm_problem023, case1) {
-	check_about(string("") + "3\n" + "1 2 3\n" + "10 20 30", 22.0);
+	check(string("") + "3\n" + "1 2 3\n" + "10 20 30", 22.0);
 }

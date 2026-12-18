@@ -10,21 +10,21 @@ static_block {
 }
 
 TEST(abc030_problemB, case1) {
-	check_about(string("") + "15 0", 90.0);
+	check(string("") + "15 0", 90.0);
 }
 
 TEST(abc030_problemB, case2) {
-	check_about(string("") + "3 17", 3.5);
+	check(string("") + "3 17", 3.5);
 }
 
 TEST(abc030_problemB, case3) {
-	check_about(string("") + "0 0", 0.0);
+	check(string("") + "0 0", 0.0);
 }
 
 TEST(abc030_problemB, case4) {
-	check_about(string("") + "6 0", 180.0);
+	check(string("") + "6 0", 180.0);
 }
 
 TEST(abc030_problemB, case5) {
-	check_about(string("") + "23 59", 5.5);
+	check(string("") + "23 59", 5.5);
 }

@@ -11,9 +11,9 @@ static_block {
 }
 
 TEST(abc194_problemD, case1) {
-	check_about(string("") + "2", 2.0);
+	check(string("") + "2", 2.0);
 }
 
 TEST(abc194_problemD, case2) {
-	check_about(string("") + "3", 4.5);
+	check(string("") + "3", 4.5);
 }

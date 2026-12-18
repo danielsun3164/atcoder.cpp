@@ -11,9 +11,9 @@ static_block {
 }
 
 TEST(math_and_algorithm_problem036, case1) {
-	check_about(string("") + "3 4 9 0", 5.0);
+	check(string("") + "3 4 9 0", 5.0);
 }
 
 TEST(math_and_algorithm_problem036, case2) {
-	check_about(string("") + "3 4 10 40", 4.56425719433005567605);
+	check(string("") + "3 4 10 40", 4.56425719433005567605);
 }

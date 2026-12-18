@@ -10,13 +10,13 @@ static_block {
 }
 
 TEST(abc211_problemA, case1) {
-	check_about(string("") + "130 100", 110.0);
+	check(string("") + "130 100", 110.0);
 }
 
 TEST(abc211_problemA, case2) {
-	check_about(string("") + "300 50", 133.3333333);
+	check(string("") + "300 50", 133.3333333);
 }
 
 TEST(abc211_problemA, case3) {
-	check_about(string("") + "123 123", 123.0);
+	check(string("") + "123 123", 123.0);
 }

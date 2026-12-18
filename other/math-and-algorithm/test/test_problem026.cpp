@@ -10,5 +10,5 @@ static_block {
 }
 
 TEST(math_and_algorithm_problem026, case1) {
-	check_about(string("") + "5", 11.416666666667);
+	check(string("") + "5", 11.416666666667);
 }

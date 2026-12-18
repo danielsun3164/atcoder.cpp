@@ -11,13 +11,13 @@ static_block {
 }
 
 TEST(abc154_problemD, case1) {
-	check_about(string("") + "5 3\n" + "1 2 2 4 5", 7.0);
+	check(string("") + "5 3\n" + "1 2 2 4 5", 7.0);
 }
 
 TEST(abc154_problemD, case2) {
-	check_about(string("") + "4 1\n" + "6 6 6 6", 3.5);
+	check(string("") + "4 1\n" + "6 6 6 6", 3.5);
 }
 
 TEST(abc154_problemD, case3) {
-	check_about(string("") + "10 4\n" + "17 13 13 12 15 20 10 13 17 11", 32.0);
+	check(string("") + "10 4\n" + "17 13 13 12 15 20 10 13 17 11", 32.0);
 }

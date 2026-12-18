@@ -10,6 +10,5 @@ static_block {
 }
 
 TEST(math_and_algorithm_problem034, case1) {
-	check_about(string("") + "4\n" + "0 1\n" + "2 0\n" + "2 3\n" + "3 1",
-				1.4142135623730950488016887242);
+	check(string("") + "4\n" + "0 1\n" + "2 0\n" + "2 3\n" + "3 1", 1.4142135623730950488016887242);
 }
