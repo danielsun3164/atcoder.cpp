@@ -56,7 +56,7 @@ all:	_$(ABC201) _$(ABC202) _$(ABC203) _$(ABC204) _$(ABC205) _$(ABC206) _$(ABC207
 	_$(ABC229) _$(ABC230) _$(ABC231) _$(ABC232) _$(ABC233) _$(ABC234) _$(ABC235) \
 	_$(ABC236) _$(ABC237) _$(ABC238) _$(ABC239) _$(ABC240) _$(ABC241) _$(ABC242) \
 	_$(ABC243) _$(ABC244) _$(ABC245) _$(ABC246) _$(ABC247) _$(ABC248) _$(ABC249) \
-	#_$(ABC250)
+	_$(ABC250)
 
 _$(ABC201):
 	make -C $(ABC201)
@@ -258,4 +258,4 @@ clean:
 	make -C $(ABC247) clean
 	make -C $(ABC248) clean
 	make -C $(ABC249) clean
-#	make -C $(ABC250) clean
+	make -C $(ABC250) clean
