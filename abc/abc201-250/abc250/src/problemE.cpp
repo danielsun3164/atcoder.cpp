@@ -25,12 +25,10 @@ int main(void) {
 				aset.insert(a[i]);
 			}
 			while ((r < n) && !aset.empty() && bset.empty()) {
-				if (abset.contains(b[r])) {
-					;
-				} else if (aset.contains(b[r])) {
+				if (aset.contains(b[r])) {
 					aset.erase(b[r]);
 					abset.insert(b[r]);
-				} else {
+				} else if (!abset.contains(b[r])) {
 					bset.insert(b[r]);
 				}
 				r++;
