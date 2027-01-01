@@ -29,7 +29,7 @@ int fa(deque<int> &a_que, deque<int> &b_que, deque<int> &c_que) {
 		a_que.pop_front();
 		result = fa(a_que, b_que, c_que);
 		a_que.push_front(temp);
-	} else if ((b_min < c_min) && (b_min < c_min)) {
+	} else if ((b_min < a_min) && (b_min < c_min)) {
 		int temp = b_que.front();
 		b_que.pop_front();
 		result = fc(a_que, b_que, c_que) + pow(3, a_que.size() + b_que.size() + c_que.size());
@@ -56,7 +56,7 @@ int fc(deque<int> &a_que, deque<int> &b_que, deque<int> &c_que) {
 		a_que.pop_front();
 		result = fc(a_que, b_que, c_que) + 2 * pow(3, a_que.size() + b_que.size() + c_que.size());
 		a_que.push_front(temp);
-	} else if ((b_min < c_min) && (b_min < c_min)) {
+	} else if ((b_min < a_min) && (b_min < c_min)) {
 		int temp = b_que.front();
 		b_que.pop_front();
 		result = fa(a_que, b_que, c_que) + pow(3, a_que.size() + b_que.size() + c_que.size());
