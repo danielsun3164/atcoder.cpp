@@ -49,7 +49,7 @@ AWC0048=awc0048
 AWC0049=awc0049
 AWC0050=awc0050
 
-all:	_$(AWC0001) _$(AWC0002) #_$(AWC0003) _$(AWC0004) _$(AWC0005) _$(AWC0006) _$(AWC0007) \
+all:	_$(AWC0001) _$(AWC0002) _$(AWC0003) #_$(AWC0004) _$(AWC0005) _$(AWC0006) _$(AWC0007) \
 	#_$(AWC0008) _$(AWC0009) _$(AWC0010) _$(AWC0011) _$(AWC0012) _$(AWC0013) _$(AWC0014) \
 	#_$(AWC0015) _$(AWC0016) _$(AWC0017) _$(AWC0018) _$(AWC0019) _$(AWC0020) _$(AWC0021) \
 	#_$(AWC0022) _$(AWC0023) _$(AWC0024) _$(AWC0025) _$(AWC0026) _$(AWC0027) _$(AWC0028) \
@@ -211,7 +211,7 @@ _$(AWC0050):
 clean:
 	make -C $(AWC0001) clean
 	make -C $(AWC0002) clean
-#	make -C $(AWC0003) clean
+	make -C $(AWC0003) clean
 #	make -C $(AWC0004) clean
 #	make -C $(AWC0005) clean
 #	make -C $(AWC0006) clean
